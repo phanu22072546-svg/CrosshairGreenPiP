@@ -3,42 +3,95 @@ name: Build CrosshairGreenPiP IPA
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'project.yml'
+      - 'CrosshairGreenPiP/**'
+      - '.github/workflows/build-ipa.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crosshair-green-pip-ios-build
+  cancel-in-progress: false
 
 jobs:
   build:
-    runs-on: macos-latest
+    name: Build unsigned iOS IPA
+    runs-on: macos-15
+    timeout-minutes: 45
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Build unsigned app
+      - name: Show build environment
         run: |
+          set -euo pipefail
+          sw_vers
+          xcodebuild -version
+          xcode-select -p
+
+      - name: Install XcodeGen
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Validate project configuration
+        run: |
+          set -euo pipefail
+          test -f project.yml
+          test -f CrosshairGreenPiP/ContentView.swift
+          test -f CrosshairGreenPiP/crosshair-loop.mp4
+          xcodegen generate
+          test -d CrosshairGreenPiP.xcodeproj
+          xcodebuild -list -project CrosshairGreenPiP.xcodeproj
+
+      - name: Build unsigned iOS app
+        run: |
+          set -euo pipefail
           xcodebuild \
             -project CrosshairGreenPiP.xcodeproj \
             -scheme CrosshairGreenPiP \
             -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$GITHUB_WORKSPACE/build" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            build
+            CODE_SIGNING_IDENTITY="" \
+            clean build
 
       - name: Package IPA
         run: |
-          mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/CrosshairGreenPiP.app Payload/
-          zip -r CrosshairGreenPiP.ipa Payload
+          set -euo pipefail
+          APP_PATH="$GITHUB_WORKSPACE/build/Build/Products/Release-iphoneos/CrosshairGreenPiP.app"
+          test -d "$APP_PATH"
+          test -f "$APP_PATH/Info.plist"
 
-      - name: Upload IPA
+          /usr/libexec/PlistBuddy \
+            -c 'Print :CFBundleIdentifier' \
+            "$APP_PATH/Info.plist"
+
+          rm -rf Payload CrosshairGreenPiP.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+
+          /usr/bin/ditto -c -k \
+            --sequesterRsrc \
+            --keepParent \
+            Payload CrosshairGreenPiP.ipa
+
+          test -s CrosshairGreenPiP.ipa
+          ls -lh CrosshairGreenPiP.ipa
+
+      - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
           name: CrosshairGreenPiP-IPA
           path: CrosshairGreenPiP.ipa
-
+          if-no-files-found: error
+          retention-days: 14
