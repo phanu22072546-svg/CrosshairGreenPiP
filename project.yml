@@ -1,3 +1,4 @@
+
 name: CrosshairGreenPiP
 options:
   bundleIdPrefix: com.example
@@ -17,6 +18,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.CrosshairGreenPiP
         PRODUCT_NAME: CrosshairGreenPiP
+        GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Crosshair Green PiP
         INFOPLIST_KEY_UIBackgroundModes:
           - audio
