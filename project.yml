@@ -1,0 +1,26 @@
+name: CrosshairGreenPiP
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  CrosshairGreenPiP:
+    type: application
+    platform: iOS
+    sources:
+      - path: CrosshairGreenPiP
+        excludes:
+          - "*.png"
+    resources:
+      - path: CrosshairGreenPiP/crosshair-loop.mp4
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.CrosshairGreenPiP
+        PRODUCT_NAME: CrosshairGreenPiP
+        INFOPLIST_KEY_CFBundleDisplayName: Crosshair Green PiP
+        INFOPLIST_KEY_UIBackgroundModes:
+          - audio
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
